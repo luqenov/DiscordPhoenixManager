@@ -2,6 +2,8 @@
 
 `dpm` is an unofficial command-line manager for the Discord Phoenix development channel. It checks Discord's manifest API for Linux, macOS, and Windows on x64 and arm64. On Linux, it installs updates, creates a desktop launcher, and lets you remove previous installations.
 
+[View the Python source code](./dpm).
+
 ## Install
 
 Use Python 3.12 or later and the `brotli` command to extract Discord's `.distro` packages. From this repository, copy the script somewhere on your `PATH`.
