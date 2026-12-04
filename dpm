@@ -506,7 +506,13 @@ def menu(root, native, redraw):
             "  6  Remove previous installations\n"
             "  0  Exit\n"
         )
-        choice = input("Select › ").strip()
+        while True:
+            choice = input("Select › ").strip()
+            if not choice or "\x1b" in choice or "\x9b" in choice:
+                continue
+            if choice in {"0", "1", "2", "3", "4", "5", "6"}:
+                break
+            print(paint("Invalid option.", "93"))
         if choice == "0":
             return 0
         if redraw:
@@ -528,8 +534,6 @@ def menu(root, native, redraw):
                 print(f"Default directory saved to {config_file()}")
             elif choice == "6":
                 cleanup(root)
-            else:
-                print(paint("Invalid option.", "93"))
         except (HTTPException, OSError, ValueError, tarfile.TarError) as error:
             print(paint(f"Error: {error}", "91"), file=sys.stderr)
         if redraw:
