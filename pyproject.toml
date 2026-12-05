@@ -1,0 +1,17 @@
+[build-system]
+requires = ["uv_build>=0.11,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "discord-phoenix-manager"
+version = "0.1.0"
+description = "Unofficial command-line manager for Discord Phoenix"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["brotli>=1.2,<2"]
+
+[project.scripts]
+dpm = "discord_phoenix_manager.cli:main"
+
+[dependency-groups]
+release = ["pyinstaller>=6.22,<7"]

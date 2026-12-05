@@ -2,21 +2,36 @@
 
 `dpm` is an unofficial command-line manager for the Discord Phoenix development channel. It checks Discord's manifest API for Linux, macOS, and Windows on x64 and ARM64. On Linux and Windows, it installs updates, creates a launcher, and lets you remove previous installations.
 
-[View the Python source code](./dpm).
+[View the Python source code](./src/discord_phoenix_manager).
 
 ## Install
 
-Use Python 3.12 or later. Copy the command for your operating system to install `dpm` for your user directly from GitHub.
+### With uv
 
-### Linux
+Install from the development branch without cloning. uv sets up the Python environment and installs the `dpm` command.
 
-The installer copies `dpm` to `~/.local/bin`. Add that directory to your `PATH` if needed. Install the `brotli` command with your package manager to extract Discord's `.distro` packages.
+```sh
+uv tool install https://github.com/luqenov/discord-phoenix-manager/archive/refs/heads/dev.zip
+dpm
+```
+
+### From GitHub Releases
+
+Tagged releases provide standalone x64 builds for Linux and Windows with Python and Brotli bundled. Download the executable for your operating system from [Releases](https://github.com/luqenov/discord-phoenix-manager/releases). On Linux, run `chmod +x dpm-linux-x64` before executing it.
+
+### With Python
+
+Use Python 3.12 or later with `venv` and `pip`. The following commands install `dpm` for your user directly from GitHub.
+
+#### Linux
+
+The installer places the `dpm` command in `~/.local/bin`. Add that directory to your `PATH` if needed.
 
 ```sh
 (installer=$(mktemp) && trap 'rm -f "$installer"' EXIT && curl -fsSL https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/dev/install.py -o "$installer" && python3 "$installer" --download)
 ```
 
-### Windows
+#### Windows
 
 The installer sets up Brotli in a dedicated Python environment and adds `dpm` to your user `PATH`.
 
@@ -33,6 +48,16 @@ try {
 Open a new terminal and run `dpm`. Choose **3** to install or update and **4** to recreate the Start menu shortcut. Close Discord Phoenix before updating so Windows can move its files.
 
 If you already have a checkout, run `python3 install.py` on Linux or `py -3 .\install.py` on Windows from the repository directory.
+
+## Development
+
+```sh
+uv sync --locked
+uv run --locked dpm --help
+uv build
+```
+
+GitHub Actions builds and smoke-tests the Linux and Windows executables. Push a `v*` tag from `main` to publish them with a SHA-256 checksum file.
 
 ## Use
 
