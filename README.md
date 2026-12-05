@@ -6,27 +6,33 @@
 
 ## Install
 
-Use Python 3.12 or later. Run the commands below from the repository directory.
+Use Python 3.12 or later. Copy the command for your operating system to install `dpm` for your user directly from GitHub.
 
 ### Linux
 
-Install the `brotli` command to extract Discord's `.distro` packages, then copy `dpm` somewhere on your `PATH`.
+The installer copies `dpm` to `~/.local/bin`. Add that directory to your `PATH` if needed. Install the `brotli` command with your package manager to extract Discord's `.distro` packages.
 
 ```sh
-install -Dm755 dpm ~/.local/bin/dpm
-dpm
+(installer=$(mktemp) && trap 'rm -f "$installer"' EXIT && curl -fsSL https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/windows/install.py -o "$installer" && python3 "$installer" --download)
 ```
 
 ### Windows
 
-Install the Brotli Python package and run `dpm` from PowerShell. The installer uses Windows PowerShell to create a shortcut in your Start menu.
+The installer sets up Brotli in a dedicated Python environment and adds `dpm` to your user `PATH`.
 
 ```powershell
-py -3 -m pip install Brotli
-py -3 .\dpm
+$installer = New-TemporaryFile
+try {
+    Invoke-WebRequest https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/windows/install.py -UseBasicParsing -OutFile $installer.FullName -ErrorAction Stop
+    py -3 $installer.FullName --download
+} finally {
+    Remove-Item -LiteralPath $installer.FullName
+}
 ```
 
-Choose **3** to install or update and **4** to recreate the shortcut. Close Discord Phoenix before updating so Windows can move its files. To run a command directly, use `py -3 .\dpm install` or replace `install` with any command below.
+Open a new terminal and run `dpm`. Choose **3** to install or update and **4** to recreate the Start menu shortcut. Close Discord Phoenix before updating so Windows can move its files.
+
+If you already have a checkout, run `python3 install.py` on Linux or `py -3 .\install.py` on Windows from the repository directory.
 
 ## Use
 
