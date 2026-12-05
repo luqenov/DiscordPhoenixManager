@@ -7,7 +7,7 @@
 ### With uv
 
 ```sh
-uv tool install https://github.com/luqenov/discord-phoenix-manager/archive/refs/heads/dev.zip
+uv tool install https://github.com/luqenov/discord-phoenix-manager/archive/refs/heads/main.zip
 dpm
 ```
 
@@ -18,7 +18,7 @@ Copy the command for your system. Python needs `venv` and `pip`.
 **Linux**
 
 ```sh
-(installer=$(mktemp) && trap 'rm -f "$installer"' EXIT && curl -fsSL https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/dev/install.py -o "$installer" && python3 "$installer" --download)
+(installer=$(mktemp) && trap 'rm -f "$installer"' EXIT && curl -fsSL https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/main/install.py -o "$installer" && python3 "$installer" --download)
 ```
 
 Add `~/.local/bin` to your PATH if needed.
@@ -28,7 +28,7 @@ Add `~/.local/bin` to your PATH if needed.
 ```powershell
 $installer = New-TemporaryFile
 try {
-    Invoke-WebRequest https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/dev/install.py -UseBasicParsing -OutFile $installer.FullName -ErrorAction Stop
+    Invoke-WebRequest https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/main/install.py -UseBasicParsing -OutFile $installer.FullName -ErrorAction Stop
     py -3 $installer.FullName --download
 } finally {
     Remove-Item -LiteralPath $installer.FullName

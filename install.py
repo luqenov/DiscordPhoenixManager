@@ -10,7 +10,7 @@ import sys
 import venv
 
 
-SOURCE_URL = "https://github.com/luqenov/discord-phoenix-manager/archive/refs/heads/dev.zip"
+SOURCE_URL = "https://github.com/luqenov/discord-phoenix-manager/archive/refs/heads/main.zip"
 
 
 def install_package(environment, executable, source):
