@@ -26,12 +26,12 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 API = "https://updates.discord.com/distributions/phoenix/manifests/latest"
 PLATFORMS = {"linux": "Linux", "osx": "macOS", "win": "Windows"}
 ARCHES = ("x64", "arm64")
-DEFAULT_DIR = Path.home() / "DiscordPhoenix"
+WINDOWS = os.name == "nt"
 STATE = ".phoenix-release.json"
 BACKUP_SUFFIX = ".previous-"
 DESKTOP_ID = "com.discord.libdiscord"
 ICON = f"files/share/icons/hicolor/512x512/apps/{DESKTOP_ID}.png"
-TTY = sys.stdout.isatty() and os.environ.get("TERM") != "dumb"
+TTY = not WINDOWS and sys.stdout.isatty() and os.environ.get("TERM") != "dumb"
 COLOR = TTY and "NO_COLOR" not in os.environ
 CHUNK = 1024 * 1024
 
@@ -49,7 +49,15 @@ def xdg(variable, fallback):
 
 
 def config_file():
+    if WINDOWS:
+        return xdg("LOCALAPPDATA", "AppData/Local") / "DiscordPhoenixManager/config.json"
     return xdg("XDG_CONFIG_HOME", ".config") / "discord-phoenix-manager/config.json"
+
+
+def default_directory():
+    if WINDOWS:
+        return config_file().parent / "DiscordPhoenix"
+    return Path.home() / "DiscordPhoenix"
 
 
 def read_json(path):
@@ -172,10 +180,14 @@ def fetch_release(target, arch):
 
 
 def executable(root):
-    for relative in ("files/DiscordDevelopment", "files/bin/DiscordDevelopment",
-                     "files/bin/discord-phoenix"):
+    if WINDOWS:
+        candidates = ("files/DiscordDevelopment.exe", "files/Discord.exe")
+    else:
+        candidates = ("files/DiscordDevelopment", "files/bin/DiscordDevelopment",
+                      "files/bin/discord-phoenix")
+    for relative in candidates:
         path = root / relative
-        if path.is_file() and os.access(path, os.X_OK):
+        if path.is_file() and (WINDOWS or os.access(path, os.X_OK)):
             return path
     return None
 
@@ -230,7 +242,7 @@ def installed_version(root):
             version = version_text(metadata.get("host_version") or metadata.get("version"))
             if version:
                 return version
-    return logged_version(root)
+    return None if WINDOWS else logged_version(root)
 
 
 def print_status(root):
@@ -298,14 +310,29 @@ def extract(package, staging):
         archive = tarfile.open(package, "r:*")
     except tarfile.ReadError:
         brotli = shutil.which("brotli")
-        if not brotli:
-            raise ValueError("Install the brotli command to extract .distro packages") from None
         tar_path = package.with_suffix(".tar")
-        result = subprocess.run(
-            [brotli, "-d", "-o", str(tar_path), str(package)], capture_output=True, check=False
-        )
-        if result.returncode:
-            raise ValueError("Could not decompress the package with Brotli")
+        if brotli:
+            result = subprocess.run(
+                [brotli, "-d", "-o", str(tar_path), str(package)], capture_output=True, check=False
+            )
+            if result.returncode:
+                raise ValueError("Could not decompress the package with Brotli")
+        elif WINDOWS:
+            try:
+                import brotli as decoder
+            except ImportError:
+                raise ValueError(f'Install Brotli with "{sys.executable}" -m pip install Brotli') from None
+            decompressor = decoder.Decompressor()
+            with package.open("rb") as source, tar_path.open("wb") as output:
+                try:
+                    while chunk := source.read(CHUNK):
+                        output.write(decompressor.process(chunk))
+                except decoder.error as error:
+                    raise ValueError("Could not decompress the package with Brotli") from error
+            if not decompressor.is_finished():
+                raise ValueError("The Brotli package is incomplete")
+        else:
+            raise ValueError("Install the brotli command to extract .distro packages") from None
         archive = tarfile.open(tar_path, "r:")
     with archive:
         archive.extractall(staging, filter="data")
@@ -346,26 +373,96 @@ def create_desktop(root):
     print(f"Launcher    {destination}")
 
 
+def create_windows_shortcut(root):
+    app = executable(root)
+    if not app:
+        raise ValueError("No Phoenix executable was found in this directory")
+    powershell = shutil.which("powershell.exe")
+    if not powershell:
+        raise ValueError("Windows PowerShell is required to create the Start menu shortcut")
+    # Pass the executable path as data so PowerShell never interprets its characters.
+    script = r"""
+$ErrorActionPreference = 'Stop'
+$shell = New-Object -ComObject WScript.Shell
+$programs = [Environment]::GetFolderPath('Programs')
+if (!$programs) { throw 'The Start menu Programs folder is unavailable.' }
+[void][IO.Directory]::CreateDirectory($programs)
+$name = [Guid]::NewGuid().ToString() + '.lnk'
+$temp = Join-Path $programs $name
+$destination = Join-Path $programs 'Discord Phoenix.lnk'
+try {
+    $shortcut = $shell.CreateShortcut($temp)
+    $shortcut.TargetPath = $env:DPM_SHORTCUT_TARGET
+    $shortcut.WorkingDirectory = [IO.Path]::GetDirectoryName($shortcut.TargetPath)
+    $shortcut.Save()
+    if ([IO.File]::Exists($destination)) {
+        [IO.File]::Replace($temp, $destination, [NullString]::Value)
+    } else {
+        [IO.File]::Move($temp, $destination)
+    }
+} finally {
+    [IO.File]::Delete($temp)
+}
+"""
+    result = subprocess.run(
+        [powershell, "-NoProfile", "-NonInteractive", "-Command", script],
+        env={**os.environ, "DPM_SHORTCUT_TARGET": str(app)}, capture_output=True,
+    )
+    if result.returncode:
+        detail = result.stderr.decode(errors="replace").strip()
+        raise ValueError(f"Could not create the Start menu shortcut: {detail}")
+    print("Launcher    Start menu > Discord Phoenix")
+
+
+def create_launcher(root):
+    if WINDOWS:
+        create_windows_shortcut(root)
+    else:
+        create_desktop(root)
+
+
 @contextmanager
 def installation_lock(root):
-    import fcntl
-
     lock_path = root.parent / f".{root.name}.phoenix.lock"
-    with lock_path.open("a") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise ValueError("An installation or cleanup is already in progress for this directory") from None
-        yield
+    busy = "An installation or cleanup is already in progress for this directory"
+    with lock_path.open("a+b") as lock:
+        if WINDOWS:
+            import errno
+            import msvcrt
+
+            lock.seek(0)
+            try:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            except OSError as error:
+                if error.errno != errno.EACCES:
+                    raise
+                raise ValueError(busy) from None
+            try:
+                yield
+            finally:
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise ValueError(busy) from None
+            yield
+
+
+def linked_directory(path):
+    return path.is_symlink() or (WINDOWS and path.is_junction())
 
 
 def install(root, native):
-    if native[0] != "linux" or native[1] not in ARCHES:
-        raise ValueError("Automatic installation is available on Linux x64 and arm64")
+    if native[0] not in {"linux", "win"} or native[1] not in ARCHES:
+        raise ValueError("Automatic installation requires Linux or Windows on x64 or arm64")
     root.parent.mkdir(parents=True, exist_ok=True)
     with installation_lock(root):
-        if root.is_symlink() or (root.exists() and not root.is_dir()):
-            raise ValueError("Choose an installation directory that is not a symbolic link")
+        if linked_directory(root) or (root.exists() and not root.is_dir()):
+            raise ValueError("Choose a regular installation directory")
         if root.exists() and not executable(root) and any(root.iterdir()):
             raise ValueError("The directory contains files from another installation or application")
         with activity("Checking for the latest version"):
@@ -375,7 +472,7 @@ def install(root, native):
         current = installed_version(root)
         if current and compare(current, release.version) != "update available":
             print(compare(current, release.version).capitalize())
-            create_desktop(root)
+            create_launcher(root)
             return
         if input("Download, install, and create the launcher? [y/N] ").strip().lower() not in {"y", "yes"}:
             return
@@ -399,11 +496,15 @@ def install(root, native):
             backup = None
             if root.exists():
                 backup = Path(tempfile.mkdtemp(prefix=f"{root.name}{BACKUP_SUFFIX}", dir=root.parent))
-                root.rename(backup / "app")
+                try:
+                    root.rename(backup / "app")
+                except OSError:
+                    backup.rmdir()
+                    raise
             try:
                 staging.rename(root)
                 try:
-                    create_desktop(root)
+                    create_launcher(root)
                 except BaseException:
                     root.rename(staging)
                     raise
@@ -426,7 +527,7 @@ def previous_installations(root):
         if not folder.name.startswith(prefix) or not re.fullmatch(r"[a-z0-9_]{8}", folder.name[len(prefix):]):
             continue
         app = folder / "app"
-        if folder.is_symlink() or app.is_symlink() or not app.is_dir() or not executable(app):
+        if linked_directory(folder) or linked_directory(app) or not app.is_dir() or not executable(app):
             continue
         info = app.stat()
         backups[app] = (info.st_dev, info.st_ino)
@@ -492,16 +593,18 @@ def all_targets():
 
 
 def menu(root, native, redraw):
+    launcher = "a Start menu shortcut" if WINDOWS else "a .desktop launcher"
+    title = "Discord Phoenix - development" if WINDOWS else "◆  Discord Phoenix  ·  development"
     while True:
         if redraw:
             print("\033[H\033[2J", end="", flush=True)
-        print(f"\n{paint('◆  Discord Phoenix  ·  development', '1;95')}")
+        print(f"\n{paint(title, '1;95')}")
         print_status(root)
         print(
             "\n  1  Check for updates on this system\n"
             "  2  List releases for Linux, macOS, and Windows\n"
-            "  3  Download and install or update on Linux\n"
-            "  4  Create a .desktop launcher\n"
+            "  3  Download and install or update (Linux / Windows)\n"
+            f"  4  Create {launcher}\n"
             "  5  Change the default directory\n"
             "  6  Remove previous installations\n"
             "  0  Exit\n"
@@ -525,10 +628,11 @@ def menu(root, native, redraw):
             elif choice == "3":
                 install(root, native)
             elif choice == "4":
-                create_desktop(root)
+                create_launcher(root)
             elif choice == "5":
-                value = input(f"New path [Enter for {DEFAULT_DIR}] › ").strip()
-                new_root = local_path(value) if value else DEFAULT_DIR
+                default = default_directory()
+                value = input(f"New path [Enter for {default}] › ").strip()
+                new_root = local_path(value) if value else default
                 write_text(config_file(), json.dumps({"directory": str(new_root)}) + "\n", 0o600)
                 root = new_root
                 print(f"Default directory saved to {config_file()}")
@@ -549,15 +653,16 @@ def main():
     checks.add_argument("--all", action="store_true", help="check all six targets")
     checks.add_argument("--platform", choices=PLATFORMS, help="platform to check")
     checks.add_argument("--arch", choices=ARCHES, help="architecture to check")
-    commands.add_parser("install", help="download, extract, and set up Phoenix on Linux")
-    commands.add_parser("desktop", help="create a launcher for the existing installation")
+    commands.add_parser("install", help="download and set up Phoenix on Linux or Windows")
+    commands.add_parser("desktop", help="create a desktop launcher or Windows Start menu shortcut")
     commands.add_parser("cleanup", help="list and remove previous installations")
     args = parser.parse_args()
     if args.command == "check" and args.all and (args.platform or args.arch):
         checks.error("--all cannot be combined with --platform or --arch")
     try:
         config = read_json(config_file()) if not args.dir else {}
-        saved_dir = config.get("directory", str(DEFAULT_DIR)) if isinstance(config, dict) else str(DEFAULT_DIR)
+        default = str(default_directory())
+        saved_dir = config.get("directory", default) if isinstance(config, dict) else default
         root = local_path(args.dir or saved_dir)
         native = native_target()
         if args.command == "status":
@@ -568,7 +673,7 @@ def main():
         elif args.command == "install":
             install(root, native)
         elif args.command == "desktop":
-            create_desktop(root)
+            create_launcher(root)
         elif args.command == "cleanup":
             cleanup(root)
         else:
