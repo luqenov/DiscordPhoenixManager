@@ -18,8 +18,14 @@ jobs:
           - runner: ubuntu-22.04
             name: dpm-linux-x64
             suffix: ''
+          - runner: ubuntu-22.04-arm
+            name: dpm-linux-arm64
+            suffix: ''
           - runner: windows-2022
             name: dpm-windows-x64
+            suffix: .exe
+          - runner: windows-11-arm
+            name: dpm-windows-arm64
             suffix: .exe
     runs-on: ${{ matrix.runner }}
     steps:
@@ -28,7 +34,14 @@ jobs:
         with:
           version: latest-known
           require-checksums: true
-      - run: uv sync --locked --python 3.12 --group release
+      - name: Set up native Windows ARM64 Python
+        if: matrix.runner == 'windows-11-arm'
+        id: arm-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+          architecture: arm64
+      - run: uv sync --locked --python "${{ steps.arm-python.outputs.python-path || '3.12' }}" --group release
       - run: uv run --locked --group release dpm --help
       - run: uv build
       - run: uv run --locked --group release pyinstaller --onefile --name ${{ matrix.name }} src/discord_phoenix_manager/__main__.py
@@ -55,5 +68,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum dpm-linux-x64 dpm-windows-x64.exe > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes dpm-linux-x64 dpm-windows-x64.exe SHA256SUMS
+          assets=(dpm-linux-{x64,arm64} dpm-windows-{x64,arm64}.exe)
+          sha256sum "${assets[@]}" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${assets[@]}" SHA256SUMS

@@ -39,7 +39,7 @@ Open a new terminal and run `dpm`. Close Discord Phoenix before updating it on W
 
 ### Standalone builds
 
-[GitHub Releases](https://github.com/luqenov/discord-phoenix-manager/releases) is where tagged Linux and Windows x64 builds are published. On Linux, run `chmod +x dpm-linux-x64` before launching the downloaded file.
+[GitHub Releases](https://github.com/luqenov/discord-phoenix-manager/releases) provides Linux and Windows builds for x64 and ARM64. On Linux, run `chmod +x dpm-linux-x64` or `chmod +x dpm-linux-arm64` before launching the downloaded file.
 
 ## Use
 
