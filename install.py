@@ -4,26 +4,35 @@
 import argparse
 import os
 from pathlib import Path
-import shutil
+import shlex
 import subprocess
 import sys
-import tempfile
-from urllib.request import urlopen
 import venv
 
 
-SOURCE_URL = "https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/dev/dpm"
+SOURCE_URL = "https://github.com/luqenov/discord-phoenix-manager/archive/refs/heads/dev.zip"
+
+
+def install_package(environment, executable, source):
+    interpreter = environment / executable
+    if not interpreter.is_file():
+        venv.create(environment, with_pip=True)
+    subprocess.run(
+        [str(interpreter), "-m", "pip", "install", "--force-reinstall", str(source)],
+        check=True,
+    )
 
 
 def install_linux(source):
+    environment = Path.home() / ".local/share/discord-phoenix-manager/venv"
+    install_package(environment, "bin/python", source)
     destination = Path.home() / ".local/bin/dpm"
     destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, destination)
+    executable = shlex.quote(str(environment / "bin/dpm"))
+    destination.write_text(f'#!/bin/sh\nexec {executable} "$@"\n', encoding="utf-8")
     destination.chmod(0o755)
     if destination.parent not in map(Path, os.get_exec_path()):
         print('Add $HOME/.local/bin to your PATH to run dpm by name.')
-    if not shutil.which("brotli"):
-        print("Install brotli with your system package manager before installing Discord Phoenix.")
     return destination
 
 
@@ -52,18 +61,14 @@ def install_windows(source):
     local = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
     directory = local / "DiscordPhoenixManager" / "bin"
     environment = directory.parent / "venv"
-    interpreter = environment / "Scripts/python.exe"
-    if not interpreter.is_file():
-        venv.create(environment, with_pip=True)
-    subprocess.run([str(interpreter), "-m", "pip", "install", "Brotli"], check=True)
+    install_package(environment, "Scripts/python.exe", source)
 
     directory.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, directory / "dpm.py")
     destination = directory / "dpm.cmd"
     destination.write_text(
         '@echo off\n'
         'setlocal DisableDelayedExpansion\n'
-        '"%~dp0..\\venv\\Scripts\\python.exe" "%~dp0dpm.py" %*\n',
+        '"%~dp0..\\venv\\Scripts\\dpm.exe" %*\n',
         encoding="ascii",
     )
     add_windows_path(directory)
@@ -86,14 +91,8 @@ def main():
         print("This installer supports Linux and Windows.", file=sys.stderr)
         return 1
     try:
-        if args.download:
-            with tempfile.TemporaryDirectory() as directory:
-                source = Path(directory) / "dpm"
-                with urlopen(SOURCE_URL, timeout=30) as response, source.open("wb") as output:
-                    shutil.copyfileobj(response, output)
-                destination = install(source)
-        else:
-            destination = install(Path(__file__).resolve().with_name("dpm"))
+        source = SOURCE_URL if args.download else Path(__file__).resolve().parent
+        destination = install(source)
     except (OSError, subprocess.CalledProcessError) as error:
         print(f"Could not install dpm: {error}", file=sys.stderr)
         return 1
