@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "discord-phoenix-manager"
-version = "0.1.0"
+version = "1.0.0"
 description = "Unofficial command-line manager for Discord Phoenix"
 readme = "README.md"
 requires-python = ">=3.12"
