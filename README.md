@@ -13,7 +13,7 @@ Use Python 3.12 or later. Copy the command for your operating system to install 
 The installer copies `dpm` to `~/.local/bin`. Add that directory to your `PATH` if needed. Install the `brotli` command with your package manager to extract Discord's `.distro` packages.
 
 ```sh
-(installer=$(mktemp) && trap 'rm -f "$installer"' EXIT && curl -fsSL https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/windows/install.py -o "$installer" && python3 "$installer" --download)
+(installer=$(mktemp) && trap 'rm -f "$installer"' EXIT && curl -fsSL https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/dev/install.py -o "$installer" && python3 "$installer" --download)
 ```
 
 ### Windows
@@ -23,7 +23,7 @@ The installer sets up Brotli in a dedicated Python environment and adds `dpm` to
 ```powershell
 $installer = New-TemporaryFile
 try {
-    Invoke-WebRequest https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/windows/install.py -UseBasicParsing -OutFile $installer.FullName -ErrorAction Stop
+    Invoke-WebRequest https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/dev/install.py -UseBasicParsing -OutFile $installer.FullName -ErrorAction Stop
     py -3 $installer.FullName --download
 } finally {
     Remove-Item -LiteralPath $installer.FullName

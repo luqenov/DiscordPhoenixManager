@@ -12,7 +12,7 @@ from urllib.request import urlopen
 import venv
 
 
-SOURCE_URL = "https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/windows/dpm"
+SOURCE_URL = "https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/dev/dpm"
 
 
 def install_linux(source):
