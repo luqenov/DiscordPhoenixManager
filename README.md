@@ -7,7 +7,7 @@
 ### With uv
 
 ```sh
-uv tool install https://github.com/luqenov/discord-phoenix-manager/archive/refs/heads/main.zip
+uv tool install https://github.com/luqenov/DiscordPhoenixManager/archive/refs/heads/main.zip
 dpm
 ```
 
@@ -18,7 +18,7 @@ Copy the command for your system. Python needs `venv` and `pip`.
 **Linux**
 
 ```sh
-(installer=$(mktemp) && trap 'rm -f "$installer"' EXIT && curl -fsSL https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/main/install.py -o "$installer" && python3 "$installer" --download)
+(installer=$(mktemp) && trap 'rm -f "$installer"' EXIT && curl -fsSL https://raw.githubusercontent.com/luqenov/DiscordPhoenixManager/main/install.py -o "$installer" && python3 "$installer" --download)
 ```
 
 Add `~/.local/bin` to your PATH if needed.
@@ -28,7 +28,7 @@ Add `~/.local/bin` to your PATH if needed.
 ```powershell
 $installer = New-TemporaryFile
 try {
-    Invoke-WebRequest https://raw.githubusercontent.com/luqenov/discord-phoenix-manager/main/install.py -UseBasicParsing -OutFile $installer.FullName -ErrorAction Stop
+    Invoke-WebRequest https://raw.githubusercontent.com/luqenov/DiscordPhoenixManager/main/install.py -UseBasicParsing -OutFile $installer.FullName -ErrorAction Stop
     py -3 $installer.FullName --download
 } finally {
     Remove-Item -LiteralPath $installer.FullName
@@ -39,7 +39,7 @@ Open a new terminal and run `dpm`. Close Discord Phoenix before updating it on W
 
 ### Standalone builds
 
-[GitHub Releases](https://github.com/luqenov/discord-phoenix-manager/releases) provides Linux and Windows builds for x64 and ARM64. On Linux, run `chmod +x dpm-linux-x64` or `chmod +x dpm-linux-arm64` before launching the downloaded file.
+[GitHub Releases](https://github.com/luqenov/DiscordPhoenixManager/releases) provides Linux and Windows builds for x64 and ARM64. On Linux, run `chmod +x dpm-linux-x64` or `chmod +x dpm-linux-arm64` before launching the downloaded file.
 
 ## Use
 
@@ -51,6 +51,8 @@ Run `dpm` for the interactive menu, or use a command directly.
 | `dpm check` | Check for updates on this system |
 | `dpm check --all` | List releases for all platforms and architectures |
 | `dpm install` | Install or update Discord Phoenix |
+| `dpm patch` | Patch the installed Discord Phoenix (removes the access gate and enables Experiments) |
+| `dpm patch --no-experiments` | Patch the installed Discord Phoenix without enabling Experiments |
 | `dpm desktop` | Create the Linux launcher or Windows Start menu shortcut |
 | `dpm cleanup` | Remove previous installations |
 
@@ -64,4 +66,4 @@ uv run dpm
 uv build
 ```
 
-[Source code](./src/discord_phoenix_manager) · [Build and release workflow](./.github/workflows/release.yml)
+[Source code](./src/dpm) · [Build and release workflow](./.github/workflows/release.yml)
