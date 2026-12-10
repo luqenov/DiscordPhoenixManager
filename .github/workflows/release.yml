@@ -44,7 +44,7 @@ jobs:
       - run: uv sync --locked --python "${{ steps.arm-python.outputs.python-path || '3.12' }}" --group release
       - run: uv run --locked --group release dpm --help
       - run: uv build
-      - run: uv run --locked --group release pyinstaller --onefile --name ${{ matrix.name }} src/discord_phoenix_manager/__main__.py
+      - run: uv run --locked --group release pyinstaller --onefile --name ${{ matrix.name }} src/dpm/__main__.py
       - run: ./dist/${{ matrix.name }}${{ matrix.suffix }} --help
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

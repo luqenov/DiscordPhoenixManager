@@ -1,4 +1,4 @@
-from discord_phoenix_manager.cli import main
+from dpm.cli import main
 
 
 if __name__ == "__main__":

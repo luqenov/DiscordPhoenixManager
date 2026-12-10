@@ -77,7 +77,7 @@ wheels = [
 ]
 
 [[package]]
-name = "discord-phoenix-manager"
+name = "discordphoenixmanager"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [

@@ -41,7 +41,7 @@ class HTTPSRedirect(HTTPRedirectHandler):
 def open_url(url, accept):
     request = Request(https_url(url), headers={
         "Accept": accept,
-        "User-Agent": "discord-phoenix-manager/1.0",
+        "User-Agent": "DiscordPhoenixManager/1.0",
     })
     try:
         return build_opener(HTTPSRedirect()).open(request, timeout=30)

@@ -16,7 +16,7 @@ def xdg(variable, fallback):
 def config_file():
     if WINDOWS:
         return xdg("LOCALAPPDATA", "AppData/Local") / "DiscordPhoenixManager/config.json"
-    return xdg("XDG_CONFIG_HOME", ".config") / "discord-phoenix-manager/config.json"
+    return xdg("XDG_CONFIG_HOME", ".config") / "dpm/config.json"
 
 
 def default_directory():

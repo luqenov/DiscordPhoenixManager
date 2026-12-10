@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-from src.discord_phoenix_manager.cli import main
+from src.dpm.cli import main
 
 
 if __name__ == "__main__":

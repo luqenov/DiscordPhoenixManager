@@ -10,7 +10,7 @@ import sys
 import venv
 
 
-SOURCE_URL = "https://github.com/luqenov/discord-phoenix-manager/archive/refs/heads/main.zip"
+SOURCE_URL = "https://github.com/luqenov/DiscordPhoenixManager/archive/refs/heads/main.zip"
 
 
 def install_package(environment, executable, source):
@@ -24,7 +24,7 @@ def install_package(environment, executable, source):
 
 
 def install_linux(source):
-    environment = Path.home() / ".local/share/discord-phoenix-manager/venv"
+    environment = Path.home() / ".local/share/dpm/venv"
     install_package(environment, "bin/python", source)
     destination = Path.home() / ".local/bin/dpm"
     destination.parent.mkdir(parents=True, exist_ok=True)
