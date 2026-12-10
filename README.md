@@ -1,45 +1,19 @@
 # Discord Phoenix Manager
 
-**`dpm`** is an unofficial CLI for Discord Phoenix. Install and update on Linux or Windows, create a launcher, and manage previous installations. Check published builds for Linux, Windows, and macOS.
+**`dpm`** is an unofficial CLI for Discord Phoenix. Install, update, and patch Discord Phoenix on Linux or Windows, create a launcher, and manage previous installations. Check published builds for Linux, Windows, and macOS.
 
 ## Install
 
-### With uv
-
-```sh
-uv tool install https://github.com/luqenov/DiscordPhoenixManager/archive/refs/heads/main.zip
-dpm
-```
-
-### With Python 3.12+
-
-Copy the command for your system. Python needs `venv` and `pip`.
-
-**Linux**
-
-```sh
-(installer=$(mktemp) && trap 'rm -f "$installer"' EXIT && curl -fsSL https://raw.githubusercontent.com/luqenov/DiscordPhoenixManager/main/install.py -o "$installer" && python3 "$installer" --download)
-```
-
-Add `~/.local/bin` to your PATH if needed.
-
-**Windows PowerShell**
-
-```powershell
-$installer = New-TemporaryFile
-try {
-    Invoke-WebRequest https://raw.githubusercontent.com/luqenov/DiscordPhoenixManager/main/install.py -UseBasicParsing -OutFile $installer.FullName -ErrorAction Stop
-    py -3 $installer.FullName --download
-} finally {
-    Remove-Item -LiteralPath $installer.FullName
-}
-```
-
-Open a new terminal and run `dpm`. Close Discord Phoenix before updating it on Windows.
-
 ### Standalone builds
 
-[GitHub Releases](https://github.com/luqenov/DiscordPhoenixManager/releases) provides Linux and Windows builds for x64 and ARM64. On Linux, run `chmod +x dpm-linux-x64` or `chmod +x dpm-linux-arm64` before launching the downloaded file.
+[GitHub Releases](https://github.com/luqenov/DiscordPhoenixManager/releases) provides static binaries for Linux and Windows (`x64` and `arm64`). On Linux, run `chmod +x dpm-linux-x64` or `chmod +x dpm-linux-arm64` before launching the downloaded file.
+
+### With Go
+
+```sh
+go install github.com/luqenov/DiscordPhoenixManager/cmd/dpm@latest
+dpm
+```
 
 ## Use
 
@@ -61,9 +35,10 @@ The default path is `~/DiscordPhoenix` on Linux and `%LOCALAPPDATA%\DiscordPhoen
 ## Develop
 
 ```sh
-uv sync --locked
-uv run dpm
-uv build
+go vet ./...
+go test ./...
+go run ./cmd/dpm
+go build -o dpm ./cmd/dpm
 ```
 
-[Source code](./src/dpm) · [Build and release workflow](./.github/workflows/release.yml)
+[CLI entrypoint](./cmd/dpm) · [Internal packages](./internal) · [Build and release workflow](./.github/workflows/release.yml)
