@@ -10,6 +10,7 @@ from .console import activity, menu_screen, paint
 from .installed import compare, executable, installed_version, print_status
 from .installer import cleanup, install
 from .launchers import create_launcher
+from .patcher import patch_installation
 from .releases import ARCHES, PLATFORMS, all_targets, fetch_release, native_target, selected_target
 
 
@@ -47,16 +48,17 @@ def menu(root, native, redraw):
             "\n  1  Check for updates on this system\n"
             "  2  List releases for Linux, macOS, and Windows\n"
             "  3  Download and install or update (Linux / Windows)\n"
-            f"  4  Create {launcher}\n"
-            "  5  Change the default directory\n"
-            "  6  Remove previous installations\n"
+            "  4  Patch installed Discord Phoenix\n"
+            f"  5  Create {launcher}\n"
+            "  6  Change the default directory\n"
+            "  7  Remove previous installations\n"
             "  0  Exit\n"
         )
         while True:
             choice = input("Select › ").strip()
             if not choice or "\x1b" in choice or "\x9b" in choice:
                 continue
-            if choice in {"0", "1", "2", "3", "4", "5", "6"}:
+            if choice in {"0", "1", "2", "3", "4", "5", "6", "7"}:
                 break
             print(paint("Invalid option.", "93"))
         if choice == "0":
@@ -71,15 +73,21 @@ def menu(root, native, redraw):
             elif choice == "3":
                 install(root, native)
             elif choice == "4":
-                create_launcher(root)
+                enable_experiments = (
+                    input("Enable Experiments in Settings as well? [Y/n] ").strip().lower()
+                    not in {"n", "no"}
+                )
+                patch_installation(root, experiments=enable_experiments)
             elif choice == "5":
+                create_launcher(root)
+            elif choice == "6":
                 default = default_directory()
                 value = input(f"New path [Enter for {default}] › ").strip()
                 new_root = local_path(value) if value else default
                 write_text(config_file(), json.dumps({"directory": str(new_root)}) + "\n", 0o600)
                 root = new_root
                 print(f"Default directory saved to {config_file()}")
-            elif choice == "6":
+            elif choice == "7":
                 cleanup(root)
         except (HTTPException, OSError, ValueError, tarfile.TarError) as error:
             print(paint(f"Error: {error}", "91"), file=sys.stderr)
@@ -97,6 +105,12 @@ def main():
     checks.add_argument("--platform", choices=PLATFORMS, help="platform to check")
     checks.add_argument("--arch", choices=ARCHES, help="architecture to check")
     commands.add_parser("install", help="download and set up Phoenix on Linux or Windows")
+    patch_cmd = commands.add_parser("patch", help="patch the installed Phoenix executable")
+    patch_cmd.add_argument(
+        "--no-experiments",
+        action="store_true",
+        help="skip enabling Experiments in Settings",
+    )
     commands.add_parser("desktop", help="create a desktop launcher or Windows Start menu shortcut")
     commands.add_parser("cleanup", help="list and remove previous installations")
     args = parser.parse_args()
@@ -115,6 +129,8 @@ def main():
             return check(root, targets, native)
         elif args.command == "install":
             install(root, native)
+        elif args.command == "patch":
+            patch_installation(root, experiments=not args.no_experiments)
         elif args.command == "desktop":
             create_launcher(root)
         elif args.command == "cleanup":

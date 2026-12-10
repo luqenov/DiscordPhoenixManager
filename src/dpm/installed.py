@@ -76,10 +76,26 @@ def installed_version(root):
     return None if WINDOWS else logged_version(root)
 
 
+def patch_status(root):
+    if not executable(root):
+        return None
+    try:
+        metadata = read_json(root / STATE)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(metadata, dict) or metadata.get("patched") is not True:
+        return None
+    return "patched, experiments" if metadata.get("experiments") is True else "patched"
+
+
 def print_status(root):
     print(f"Directory   {root}")
     version = installed_version(root)
-    print(f"Installed   {version or ('version unknown' if executable(root) else 'not installed')}")
+    label = version or ("version unknown" if executable(root) else "not installed")
+    patched = patch_status(root)
+    if patched:
+        label = f"{label} ({patched})"
+    print(f"Installed   {label}")
 
 
 def compare(local, remote):
