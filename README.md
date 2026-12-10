@@ -4,6 +4,22 @@
 
 ## Install
 
+### Quick install (recommended)
+
+**Linux**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/luqenov/DiscordPhoenixManager/main/install.sh | sh
+```
+
+**Windows (PowerShell)**
+
+```powershell
+irm https://raw.githubusercontent.com/luqenov/DiscordPhoenixManager/main/install.ps1 | iex
+```
+
+Both scripts download the latest release binary for your architecture, verify its SHA-256 checksum, and install `dpm` (`~/.local/bin` on Linux, `%LOCALAPPDATA%\DiscordPhoenixManager\bin` on Windows). Set `DPM_VERSION` (e.g. `2.0.0`) or `DPM_INSTALL_DIR` to override the defaults.
+
 ### Standalone builds
 
 [GitHub Releases](https://github.com/luqenov/DiscordPhoenixManager/releases) provides static binaries for Linux and Windows (`x64` and `arm64`). On Linux, run `chmod +x dpm-linux-x64` or `chmod +x dpm-linux-arm64` before launching the downloaded file.
