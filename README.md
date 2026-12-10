@@ -18,7 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/luqenov/DiscordPhoenixManager/main/
 irm https://raw.githubusercontent.com/luqenov/DiscordPhoenixManager/main/install.ps1 | iex
 ```
 
-Both scripts download the latest release binary for your architecture, verify its SHA-256 checksum, and install `dpm` (`~/.local/bin` on Linux, `%LOCALAPPDATA%\DiscordPhoenixManager\bin` on Windows). Set `DPM_VERSION` (e.g. `2.0.0`) or `DPM_INSTALL_DIR` to override the defaults.
+Both scripts download the latest release binary for your architecture, verify its SHA-256 checksum, and install `dpm` (`~/.local/bin` on Linux, `%LOCALAPPDATA%\DiscordPhoenixManager\bin` on Windows). Set `DPM_VERSION` (e.g. `3.0.0`) or `DPM_INSTALL_DIR` to override the defaults.
 
 ### Standalone builds
 

@@ -22,7 +22,7 @@ import (
 	"github.com/luqenov/DiscordPhoenixManager/internal/releases"
 )
 
-var version = "2.0.0"
+var version = "3.0.0"
 
 func check(root string, targets [][2]string, nativeTarget, nativeArch string) int {
 	if len(targets) == 1 {
