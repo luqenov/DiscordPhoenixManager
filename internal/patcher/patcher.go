@@ -17,10 +17,22 @@ import (
 
 var hostBinaryCandidates = []string{
 	"files/bin/DiscordDevelopment",
+	"files/bin/DiscordCanary",
+	"files/bin/DiscordPTB",
+	"files/bin/Discord",
 	"files/bin/discord-phoenix",
+	"files/DiscordDevelopment",
+	"files/DiscordCanary",
+	"files/DiscordPTB",
+	"files/Discord",
 	"files/DiscordDevelopment.exe",
+	"files/DiscordCanary.exe",
+	"files/DiscordPTB.exe",
 	"files/Discord.exe",
 	"files/Discord Development.app/Contents/MacOS/Discord Development",
+	"files/Discord Canary.app/Contents/MacOS/Discord Canary",
+	"files/Discord PTB.app/Contents/MacOS/Discord PTB",
+	"files/Discord.app/Contents/MacOS/Discord",
 	"files/Discord Phoenix.app/Contents/MacOS/Discord",
 }
 

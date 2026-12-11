@@ -1,8 +1,52 @@
+param(
+    [switch]$Uninstall
+)
+
 $ErrorActionPreference = 'Stop'
 
 $Repo = 'luqenov/DiscordPhoenixManager'
 $InstallDir = if ($env:DPM_INSTALL_DIR) { $env:DPM_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'DiscordPhoenixManager\bin' }
 $Version = $env:DPM_VERSION
+
+if ($Uninstall -or $env:DPM_UNINSTALL -eq '1') {
+    $Target = Join-Path $InstallDir 'dpm.exe'
+    $AppDir = Join-Path $env:LOCALAPPDATA 'DiscordPhoenixManager'
+    $ConfigFile = Join-Path $AppDir 'config.json'
+
+    if (Test-Path -LiteralPath $Target) {
+        Remove-Item -LiteralPath $Target -Force
+        Write-Host "Removed $Target"
+    } else {
+        Write-Host "dpm binary not found at $Target"
+    }
+
+    if (Test-Path -LiteralPath $ConfigFile) {
+        Remove-Item -LiteralPath $ConfigFile -Force
+        Write-Host "Removed $ConfigFile"
+    }
+
+    $UserPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    if ($UserPath) {
+        $NormalizedInstall = $InstallDir.TrimEnd('\')
+        $Entries = $UserPath -split ';' | Where-Object { $_ -and $_.Trim() -ne '' }
+        $Filtered = $Entries | Where-Object { -not $_.TrimEnd('\').Equals($NormalizedInstall, [StringComparison]::OrdinalIgnoreCase) }
+        if ($Filtered.Count -ne $Entries.Count) {
+            [Environment]::SetEnvironmentVariable('Path', ($Filtered -join ';'), 'User')
+            Write-Host "Removed $InstallDir from your user PATH."
+        }
+    }
+
+    if ((Test-Path -LiteralPath $InstallDir) -and ((Get-ChildItem -LiteralPath $InstallDir -Force | Measure-Object).Count -eq 0)) {
+        Remove-Item -LiteralPath $InstallDir -Force
+    }
+    if ((Test-Path -LiteralPath $AppDir) -and ((Get-ChildItem -LiteralPath $AppDir -Force | Measure-Object).Count -eq 0)) {
+        Remove-Item -LiteralPath $AppDir -Force
+    }
+
+    Write-Host 'dpm has been uninstalled.'
+    Write-Host 'Note: to also remove Discord Phoenix and its Start menu shortcut, run "dpm uninstall" before removing the binary.'
+    exit 0
+}
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 

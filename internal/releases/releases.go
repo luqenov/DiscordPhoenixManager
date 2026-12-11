@@ -22,11 +22,14 @@ import (
 )
 
 const (
-	API       = "https://updates.discord.com/distributions/phoenix/manifests/latest"
-	userAgent = "DiscordPhoenixManager/2.0"
+	API            = "https://updates.discord.com/distributions/phoenix/manifests/latest"
+	DefaultChannel = "development"
+	userAgent      = "DiscordPhoenixManager/2.0"
 )
 
 var (
+	Channels      = map[string]string{"stable": "Stable", "ptb": "PTB", "canary": "Canary", "development": "Development"}
+	ChannelOrder  = []string{"stable", "ptb", "canary", "development"}
 	Platforms     = map[string]string{"linux": "Linux", "osx": "macOS", "win": "Windows"}
 	PlatformOrder = []string{"linux", "osx", "win"}
 	Arches        = []string{"x64", "arm64"}
@@ -35,9 +38,39 @@ var (
 )
 
 type Release struct {
+	Channel string
 	Version string
 	URL     string
 	SHA256  string
+}
+
+type Target struct {
+	Channel  string
+	Platform string
+	Arch     string
+}
+
+func IsValidChannel(channel string) bool {
+	_, ok := Channels[strings.ToLower(strings.TrimSpace(channel))]
+	return ok
+}
+
+func NormalizeChannel(channel string) (string, error) {
+	ch := strings.ToLower(strings.TrimSpace(channel))
+	if ch == "" {
+		return DefaultChannel, nil
+	}
+	if _, ok := Channels[ch]; !ok {
+		return "", fmt.Errorf("invalid channel %q (choose stable, ptb, canary, or development)", channel)
+	}
+	return ch, nil
+}
+
+func ChannelLabel(channel string) string {
+	if label, ok := Channels[strings.ToLower(strings.TrimSpace(channel))]; ok {
+		return label
+	}
+	return channel
 }
 
 func HTTPSURL(raw string) (string, error) {
@@ -129,10 +162,14 @@ func VersionText(value any) string {
 	return ""
 }
 
-func FetchRelease(target, arch string) (Release, error) {
+func FetchRelease(channel, target, arch string) (Release, error) {
+	ch, err := NormalizeChannel(channel)
+	if err != nil {
+		return Release{}, err
+	}
 	query := url.Values{}
 	query.Set("arch", arch)
-	query.Set("channel", "development")
+	query.Set("channel", ch)
 	query.Set("platform", target)
 
 	resp, err := openURL(API+"?"+query.Encode(), "application/json", 30*time.Second)
@@ -181,7 +218,7 @@ func FetchRelease(target, arch string) (Release, error) {
 	if err != nil {
 		return Release{}, err
 	}
-	return Release{Version: version, URL: validURL, SHA256: checksum}, nil
+	return Release{Channel: ch, Version: version, URL: validURL, SHA256: checksum}, nil
 }
 
 func Download(rel Release, destination string) error {
@@ -263,6 +300,24 @@ func AllTargets() [][2]string {
 		for _, arch := range Arches {
 			targets = append(targets, [2]string{target, arch})
 		}
+	}
+	return targets
+}
+
+func ChannelTargets(channel string) []Target {
+	targets := make([]Target, 0, len(PlatformOrder)*len(Arches))
+	for _, platform := range PlatformOrder {
+		for _, arch := range Arches {
+			targets = append(targets, Target{Channel: channel, Platform: platform, Arch: arch})
+		}
+	}
+	return targets
+}
+
+func AllChannelTargets() []Target {
+	targets := make([]Target, 0, len(ChannelOrder)*len(PlatformOrder)*len(Arches))
+	for _, ch := range ChannelOrder {
+		targets = append(targets, ChannelTargets(ch)...)
 	}
 	return targets
 }

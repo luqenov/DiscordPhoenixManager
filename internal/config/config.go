@@ -36,6 +36,10 @@ func ConfigFile() string {
 	return filepath.Join(XDG("XDG_CONFIG_HOME", ".config"), "dpm", "config.json")
 }
 
+func ConfigDir() string {
+	return filepath.Dir(ConfigFile())
+}
+
 func DefaultDirectory() string {
 	if IsWindows {
 		return filepath.Join(filepath.Dir(ConfigFile()), "DiscordPhoenix")
@@ -59,6 +63,22 @@ func ReadJSON(path string) (map[string]any, error) {
 		return map[string]any{}, nil
 	}
 	return parsed, nil
+}
+
+func UpdateJSON(path string, updates map[string]any, mode os.FileMode) error {
+	data, err := ReadJSON(path)
+	if err != nil {
+		return err
+	}
+	for k, v := range updates {
+		data[k] = v
+	}
+	raw, err := json.Marshal(data)
+	if err != nil {
+		return err
+	}
+	raw = append(raw, '\n')
+	return WriteFileAtomic(path, raw, mode)
 }
 
 func WriteFileAtomic(path string, content []byte, mode os.FileMode) error {

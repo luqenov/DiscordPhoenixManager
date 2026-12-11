@@ -4,6 +4,41 @@ set -eu
 REPO="luqenov/DiscordPhoenixManager"
 INSTALL_DIR="${DPM_INSTALL_DIR:-${HOME}/.local/bin}"
 VERSION="${DPM_VERSION:-}"
+ACTION="install"
+
+for arg in "$@"; do
+    case "$arg" in
+        --uninstall|uninstall) ACTION="uninstall" ;;
+    esac
+done
+if [ "${DPM_UNINSTALL:-}" = "1" ]; then
+    ACTION="uninstall"
+fi
+
+if [ "$ACTION" = "uninstall" ]; then
+    BIN_PATH="${INSTALL_DIR}/dpm"
+    CFG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/dpm"
+    CFG_FILE="${CFG_DIR}/config.json"
+
+    if [ -e "$BIN_PATH" ] || [ -L "$BIN_PATH" ]; then
+        rm -f "$BIN_PATH"
+        printf 'Removed %s\n' "$BIN_PATH"
+    else
+        printf 'dpm binary not found at %s\n' "$BIN_PATH"
+    fi
+
+    if [ -e "$CFG_FILE" ]; then
+        rm -f "$CFG_FILE"
+        printf 'Removed %s\n' "$CFG_FILE"
+    fi
+    if [ -d "$CFG_DIR" ]; then
+        rmdir "$CFG_DIR" 2>/dev/null || true
+    fi
+
+    printf 'dpm has been uninstalled.\n'
+    printf 'Note: to also remove Discord Phoenix and its launcher, run "dpm uninstall" before removing the binary.\n'
+    exit 0
+fi
 
 fail() {
     printf 'error: %s\n' "$1" >&2

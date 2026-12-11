@@ -74,6 +74,14 @@ func DesktopEntry(root string) (string, error) {
 	), nil
 }
 
+func DesktopFilePath() string {
+	return filepath.Join(
+		config.XDG("XDG_DATA_HOME", ".local/share"),
+		"applications",
+		DesktopID+".desktop",
+	)
+}
+
 func CreateDesktop(root string) error {
 	if runtime.GOOS != "linux" {
 		return errors.New("The .desktop launcher requires Linux")
@@ -82,16 +90,26 @@ func CreateDesktop(root string) error {
 	if err != nil {
 		return err
 	}
-	dest := filepath.Join(
-		config.XDG("XDG_DATA_HOME", ".local/share"),
-		"applications",
-		DesktopID+".desktop",
-	)
+	dest := DesktopFilePath()
 	if err := config.WriteFileAtomic(dest, []byte(entry), 0o644); err != nil {
 		return err
 	}
 	fmt.Printf("Launcher    %s\n", dest)
 	return nil
+}
+
+func RemoveDesktop() (bool, error) {
+	if runtime.GOOS != "linux" {
+		return false, nil
+	}
+	dest := DesktopFilePath()
+	if err := os.Remove(dest); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
 }
 
 const windowsShortcutScript = `
@@ -138,9 +156,52 @@ func CreateWindowsShortcut(root string) error {
 	return nil
 }
 
+const windowsRemoveShortcutScript = `
+$ErrorActionPreference = 'Stop'
+$programs = [Environment]::GetFolderPath('Programs')
+if (!$programs) { exit 0 }
+$destination = Join-Path $programs 'Discord Phoenix.lnk'
+if ([IO.File]::Exists($destination)) {
+    [IO.File]::Delete($destination)
+    Write-Output 'removed'
+}
+`
+
+func RemoveWindowsShortcut() (bool, error) {
+	powershell, err := exec.LookPath("powershell.exe")
+	if err != nil {
+		return false, errors.New("Windows PowerShell is required to remove the Start menu shortcut")
+	}
+	cmd := exec.Command(powershell, "-NoProfile", "-NonInteractive", "-Command", windowsRemoveShortcutScript)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		detail := strings.TrimSpace(string(out))
+		return false, fmt.Errorf("Could not remove the Start menu shortcut: %s", detail)
+	}
+	return strings.TrimSpace(string(out)) == "removed", nil
+}
+
+func HasLauncher() bool {
+	if config.IsWindows {
+		return true
+	}
+	if runtime.GOOS != "linux" {
+		return false
+	}
+	_, err := os.Stat(DesktopFilePath())
+	return err == nil
+}
+
 func CreateLauncher(root string) error {
 	if config.IsWindows {
 		return CreateWindowsShortcut(root)
 	}
 	return CreateDesktop(root)
+}
+
+func RemoveLauncher() (bool, error) {
+	if config.IsWindows {
+		return RemoveWindowsShortcut()
+	}
+	return RemoveDesktop()
 }

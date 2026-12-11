@@ -223,7 +223,11 @@ func promptLine(reader *bufio.Reader, prompt string) (string, error) {
 	return strings.TrimSpace(line), nil
 }
 
-func Install(root, nativeTarget, nativeArch string, reader *bufio.Reader) error {
+func Install(root, channel, nativeTarget, nativeArch string, reader *bufio.Reader) error {
+	ch, err := releases.NormalizeChannel(channel)
+	if err != nil {
+		return err
+	}
 	if (nativeTarget != "linux" && nativeTarget != "win") || (nativeArch != "x64" && nativeArch != "arm64") {
 		return errors.New("Automatic installation requires Linux or Windows on x64 or arm64")
 	}
@@ -252,7 +256,7 @@ func Install(root, nativeTarget, nativeArch string, reader *bufio.Reader) error 
 	var rel releases.Release
 	err = console.Activity("Checking for the latest version", func() error {
 		var fetchErr error
-		rel, fetchErr = releases.FetchRelease(nativeTarget, nativeArch)
+		rel, fetchErr = releases.FetchRelease(ch, nativeTarget, nativeArch)
 		return fetchErr
 	})
 	if err != nil {
@@ -260,9 +264,14 @@ func Install(root, nativeTarget, nativeArch string, reader *bufio.Reader) error 
 	}
 
 	installed.PrintStatus(root)
+	fmt.Printf("Channel     %s\n", releases.ChannelLabel(ch))
 	fmt.Printf("Published   %s\n", rel.Version)
 	current := installed.InstalledVersion(root)
-	if current != "" && installed.Compare(current, rel.Version) != "update available" {
+	currentChannel := installed.InstalledChannel(root)
+	switchingChannel := currentChannel != "" && currentChannel != ch
+	if switchingChannel {
+		fmt.Printf("Switching   %s -> %s\n", releases.ChannelLabel(currentChannel), releases.ChannelLabel(ch))
+	} else if current != "" && installed.Compare(current, rel.Version) != "update available" {
 		status := installed.Compare(current, rel.Version)
 		fmt.Println(strings.ToUpper(status[:1]) + status[1:])
 		return launchers.CreateLauncher(root)
@@ -309,7 +318,10 @@ func Install(root, nativeTarget, nativeArch string, reader *bufio.Reader) error 
 		return errors.New("The package is missing the expected Discord Phoenix files")
 	}
 
-	stateBytes, _ := json.Marshal(map[string]string{"version": rel.Version})
+	stateBytes, _ := json.Marshal(map[string]string{
+		"version": rel.Version,
+		"channel": ch,
+	})
 	stateBytes = append(stateBytes, '\n')
 	if err := config.WriteFileAtomic(filepath.Join(staging, installed.StateFile), stateBytes, 0o644); err != nil {
 		return err
@@ -347,7 +359,7 @@ func Install(root, nativeTarget, nativeArch string, reader *bufio.Reader) error 
 		return err
 	}
 
-	fmt.Println(console.Paint(fmt.Sprintf("Discord Phoenix %s installed.", rel.Version), "92"))
+	fmt.Println(console.Paint(fmt.Sprintf("Discord Phoenix %s (%s) installed.", rel.Version, releases.ChannelLabel(ch)), "92"))
 	if backup != "" {
 		fmt.Printf("Previous installation   %s\n", filepath.Join(backup, "app"))
 	}

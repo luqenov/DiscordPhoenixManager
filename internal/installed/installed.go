@@ -19,11 +19,22 @@ const StateFile = ".phoenix-release.json"
 func Executable(root string) string {
 	var candidates []string
 	if config.IsWindows {
-		candidates = []string{"files/DiscordDevelopment.exe", "files/Discord.exe"}
+		candidates = []string{
+			"files/DiscordDevelopment.exe",
+			"files/DiscordCanary.exe",
+			"files/DiscordPTB.exe",
+			"files/Discord.exe",
+		}
 	} else {
 		candidates = []string{
 			"files/DiscordDevelopment",
+			"files/DiscordCanary",
+			"files/DiscordPTB",
+			"files/Discord",
 			"files/bin/DiscordDevelopment",
+			"files/bin/DiscordCanary",
+			"files/bin/DiscordPTB",
+			"files/bin/Discord",
 			"files/bin/discord-phoenix",
 		}
 	}
@@ -109,7 +120,13 @@ func loggedVersion(root string) string {
 	}
 
 	var binary string
-	for _, rel := range []string{"files/bin/discord-phoenix", "files/bin/DiscordDevelopment"} {
+	for _, rel := range []string{
+		"files/bin/discord-phoenix",
+		"files/bin/DiscordDevelopment",
+		"files/bin/DiscordCanary",
+		"files/bin/DiscordPTB",
+		"files/bin/Discord",
+	} {
 		candidate := filepath.Join(root, filepath.FromSlash(rel))
 		if st, err := os.Stat(candidate); err == nil && st.Mode().IsRegular() {
 			binary = candidate
@@ -176,6 +193,35 @@ func InstalledVersion(root string) string {
 	return loggedVersion(root)
 }
 
+func InstalledChannel(root string) string {
+	exe := Executable(root)
+	if exe == "" {
+		return ""
+	}
+	if meta, err := config.ReadJSON(filepath.Join(root, StateFile)); err == nil {
+		if ch, ok := meta["channel"].(string); ok && releases.IsValidChannel(ch) {
+			return strings.ToLower(strings.TrimSpace(ch))
+		}
+	}
+	if meta, err := config.ReadJSON(filepath.Join(root, "files", "build_info.json")); err == nil {
+		if ch, ok := meta["releaseChannel"].(string); ok && releases.IsValidChannel(ch) {
+			return strings.ToLower(strings.TrimSpace(ch))
+		}
+	}
+	base := strings.ToLower(filepath.Base(exe))
+	switch {
+	case strings.Contains(base, "canary"):
+		return "canary"
+	case strings.Contains(base, "ptb"):
+		return "ptb"
+	case strings.Contains(base, "development"):
+		return "development"
+	case base == "discord" || base == "discord.exe":
+		return "stable"
+	}
+	return ""
+}
+
 func PatchStatus(root string) string {
 	if Executable(root) == "" {
 		return ""
@@ -204,6 +250,9 @@ func PrintStatus(root string) {
 		} else {
 			label = "not installed"
 		}
+	}
+	if ch := InstalledChannel(root); ch != "" {
+		label = fmt.Sprintf("%s · %s", label, releases.ChannelLabel(ch))
 	}
 	if patched := PatchStatus(root); patched != "" {
 		label = fmt.Sprintf("%s (%s)", label, patched)
